@@ -641,7 +641,19 @@ struct TrayMenuUpdate {
 #[tauri::command]
 fn update_tray(app: tauri::AppHandle, payload: TrayMenuUpdate) -> Result<(), String> {
     if let Some(tray) = app.tray_by_id("main") {
-        let _ = tray.set_title(Some(payload.title));
+        let tooltip = if payload.title.is_empty() {
+            "Codex Usage".to_string()
+        } else {
+            payload.title.clone()
+        };
+
+        if let Err(error) = tray.set_title(Some(payload.title)) {
+            log::warn!("Failed to update tray title: {error}");
+        }
+
+        if let Err(error) = tray.set_tooltip(Some(tooltip)) {
+            log::warn!("Failed to update tray tooltip: {error}");
+        }
 
         let mut menu_builder = tauri::menu::MenuBuilder::new(&app);
 
@@ -678,7 +690,9 @@ fn update_tray(app: tauri::AppHandle, payload: TrayMenuUpdate) -> Result<(), Str
             );
 
         let menu = menu_builder.build().map_err(|e| e.to_string())?;
-        let _ = tray.set_menu(Some(menu));
+        tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
+    } else {
+        return Err("System tray is not available.".to_string());
     }
     Ok(())
 }

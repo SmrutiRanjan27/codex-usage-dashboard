@@ -1029,6 +1029,48 @@ describe("App", () => {
     });
   });
 
+  it("applies tray setting toggles to the tray update payload", async () => {
+    localStorage.setItem("tray_title_show", JSON.stringify({ limit5h: false, limitWeekly: false, tokens: false, cost: false }));
+    localStorage.setItem("tray_menu_show", JSON.stringify({ limit5h: true, limitWeekly: true, tokens: true, cost: true }));
+
+    invokeMock.mockImplementation(async (command: string, args?: { range?: string }) => {
+      if (command === "fetch_codex_limits") {
+        return {
+          ...limits(),
+          membershipLevel: "pro",
+        };
+      }
+      if (command === "scan_usage") {
+        return scan(1);
+      }
+      if (command === "fetch_overview" && args?.range === "30d") {
+        return overview();
+      }
+      if (command === "check_for_updates") {
+        return { hasUpdate: false, currentVersion: "1.0.0", latestVersion: "1.0.0", latestTag: "v1.0.0", releaseName: null, releaseNotes: null, releaseUrl: "" };
+      }
+      throw new Error(`Unexpected invoke: ${command}`);
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(updateTrayMock).toHaveBeenCalledWith(expect.objectContaining({
+        payload: expect.objectContaining({ title: "" }),
+      }));
+    });
+
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    await userEvent.click(screen.getAllByLabelText("Today's Total Tokens")[0]);
+
+    await waitFor(() => {
+      expect(updateTrayMock).toHaveBeenLastCalledWith(expect.objectContaining({
+        payload: expect.objectContaining({ title: expect.stringContaining("T:") }),
+      }));
+    });
+    expect(JSON.parse(localStorage.getItem("tray_title_show") || "{}")).toMatchObject({ tokens: true });
+  });
+
   it("resets the local cache and rebuilds usage data", async () => {
     const confirmMock = vi.fn(() => true);
     vi.stubGlobal("confirm", confirmMock);

@@ -48,6 +48,37 @@ function isNewerVersion(current: string, target: string): boolean {
 
 const AUTO_RESCAN_MS = 5 * 60_000;
 
+type TrayVisibilitySettings = {
+  limit5h: boolean;
+  limitWeekly: boolean;
+  tokens: boolean;
+  cost: boolean;
+};
+
+const DEFAULT_TRAY_TITLE_SHOW: TrayVisibilitySettings = {
+  limit5h: false,
+  limitWeekly: false,
+  tokens: false,
+  cost: true,
+};
+
+const DEFAULT_TRAY_MENU_SHOW: TrayVisibilitySettings = {
+  limit5h: true,
+  limitWeekly: true,
+  tokens: true,
+  cost: true,
+};
+
+function readTrayVisibilitySettings(storageKey: string, defaults: TrayVisibilitySettings): TrayVisibilitySettings {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) {
+      return { ...defaults, ...JSON.parse(saved) };
+    }
+  } catch (_) {}
+  return defaults;
+}
+
 function formatCompactResetCountdown(resetsAt: string | null): string | null {
   if (!resetsAt) return null;
 
@@ -146,19 +177,11 @@ export function useUsageDashboard() {
   };
 
   const [trayTitleShow, setTrayTitleShowState] = useState(() => {
-    try {
-      const saved = localStorage.getItem("tray_title_show");
-      if (saved) return JSON.parse(saved);
-    } catch (_) {}
-    return { limit5h: false, limitWeekly: false, tokens: false, cost: true };
+    return readTrayVisibilitySettings("tray_title_show", DEFAULT_TRAY_TITLE_SHOW);
   });
 
   const [trayMenuShow, setTrayMenuShowState] = useState(() => {
-    try {
-      const saved = localStorage.getItem("tray_menu_show");
-      if (saved) return JSON.parse(saved);
-    } catch (_) {}
-    return { limit5h: true, limitWeekly: true, tokens: true, cost: true };
+    return readTrayVisibilitySettings("tray_menu_show", DEFAULT_TRAY_MENU_SHOW);
   });
 
   const handleTrayTitleShowChange = (key: "limit5h" | "limitWeekly" | "tokens" | "cost", value: boolean) => {
