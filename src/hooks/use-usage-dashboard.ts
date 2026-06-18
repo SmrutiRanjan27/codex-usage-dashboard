@@ -584,6 +584,12 @@ export function useUsageDashboard() {
     const todayCost = todayRow ? todayRow.costUSD : 0;
 
     const hasSub = hasSubscription(codexLimits);
+    const showLimitTitle = hasSub
+      ? trayTitleShow.limit5h || trayTitleShow.limitWeekly
+      : trayTitleShow.limitWeekly;
+    const showLimitMenuItem = hasSub
+      ? trayMenuShow.limit5h || trayMenuShow.limitWeekly
+      : trayMenuShow.limitWeekly;
 
     const titleParts: string[] = [];
     if (hasSub) {
@@ -594,7 +600,7 @@ export function useUsageDashboard() {
         titleParts.push(formatTrayLimitTitle("W", codexLimits?.weekly));
       }
     } else {
-      if (trayTitleShow.limit5h || trayTitleShow.limitWeekly) {
+      if (showLimitTitle) {
         const activeWindow = codexLimits?.weekly ?? codexLimits?.session;
         titleParts.push(formatTrayLimitTitle("M", activeWindow));
       }
@@ -625,7 +631,7 @@ export function useUsageDashboard() {
         items.push({ id: "status_weekly", text, enabled: false });
       }
     } else {
-      if (trayMenuShow.limit5h || trayMenuShow.limitWeekly) {
+      if (showLimitMenuItem) {
         const activeWindow = codexLimits?.weekly ?? codexLimits?.session;
         const text = activeWindow
           ? `${t("limits.window_monthly")}: ${Math.round(activeWindow.remainingPercent)}% ${t("limits.remaining")} (${t("limits.consumed")}: ${Math.round(activeWindow.usedPercent)}%)`
@@ -634,7 +640,7 @@ export function useUsageDashboard() {
       }
     }
 
-    if ((trayMenuShow.limit5h || trayMenuShow.limitWeekly) && (trayMenuShow.tokens || trayMenuShow.cost)) {
+    if (showLimitMenuItem && (trayMenuShow.tokens || trayMenuShow.cost)) {
       items.push({ id: "separator", text: "", enabled: false });
     }
 

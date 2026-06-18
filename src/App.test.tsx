@@ -1071,6 +1071,49 @@ describe("App", () => {
     expect(JSON.parse(localStorage.getItem("tray_title_show") || "{}")).toMatchObject({ tokens: true });
   });
 
+  it("uses the visible monthly checkbox to control non-subscription tray limit rows", async () => {
+    localStorage.setItem("tray_menu_show", JSON.stringify({ limit5h: true, limitWeekly: true, tokens: true, cost: false }));
+
+    invokeMock.mockImplementation(async (command: string, args?: { range?: string }) => {
+      if (command === "fetch_codex_limits") {
+        return limits();
+      }
+      if (command === "scan_usage") {
+        return scan(1);
+      }
+      if (command === "fetch_overview" && args?.range === "30d") {
+        return overview();
+      }
+      if (command === "check_for_updates") {
+        return { hasUpdate: false, currentVersion: "1.0.0", latestVersion: "1.0.0", latestTag: "v1.0.0", releaseName: null, releaseNotes: null, releaseUrl: "" };
+      }
+      throw new Error(`Unexpected invoke: ${command}`);
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(updateTrayMock).toHaveBeenCalledWith(expect.objectContaining({
+        payload: expect.objectContaining({
+          items: expect.arrayContaining([expect.objectContaining({ id: "status_monthly" })]),
+        }),
+      }));
+    });
+
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    await userEvent.click(screen.getAllByLabelText("Monthly usage limit")[1]);
+
+    await waitFor(() => {
+      const lastPayload = updateTrayMock.mock.calls.at(-1)?.[0]?.payload;
+      expect(lastPayload.items).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: "status_monthly" })]),
+      );
+      expect(lastPayload.items).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: "separator" })]),
+      );
+    });
+  });
+
   it("resets the local cache and rebuilds usage data", async () => {
     const confirmMock = vi.fn(() => true);
     vi.stubGlobal("confirm", confirmMock);
