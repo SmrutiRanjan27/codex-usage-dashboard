@@ -288,7 +288,7 @@ export default function App() {
           ) : null}
 
           {!isLoading && view === "dashboard" && overview ? (
-            <div className="space-y-5">
+            <div className="grid min-h-[calc(100vh-5.75rem)] grid-rows-[minmax(0,1fr)_auto] gap-5">
               <DashboardHeroCard
                 overview={overview}
                 range={range}

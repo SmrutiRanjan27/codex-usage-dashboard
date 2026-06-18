@@ -110,7 +110,7 @@ export function SettingsPage({
       : t("settings.btn_download_update");
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="w-full space-y-4">
       <Card>
         <CardHeader>
           <CardTitle>{t("settings.title")}</CardTitle>

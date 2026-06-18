@@ -70,15 +70,15 @@ export function DashboardHeader({
       : t("hero.last_updated_never");
 
   return (
-    <header className="pb-2">
-      <div className="flex items-end justify-between border-b border-border/80">
-        <div className="flex items-center gap-4 -mb-px min-w-0">
-          <nav className="flex max-w-full items-center gap-6 overflow-x-auto sm:gap-8" aria-label={t("range_switcher.aria_select_range")}>
+    <header className="sticky top-0 z-30 -mx-5 bg-background/95 px-5 pt-3 pb-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10 2xl:-mx-12 2xl:px-12">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 border-b border-border/80">
+        <div className="flex min-w-0 items-center gap-4 -mb-px">
+          <nav className="flex max-w-full min-w-0 items-center gap-6 overflow-x-auto overscroll-x-contain sm:gap-8" aria-label={t("range_switcher.aria_select_range")}>
             <button
               type="button"
               role="tab"
               aria-selected={view === "dashboard"}
-              className={`border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
+              className={`shrink-0 border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
                 view === "dashboard"
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -91,7 +91,7 @@ export function DashboardHeader({
               type="button"
               role="tab"
               aria-selected={view === "models"}
-              className={`border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
+              className={`shrink-0 border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
                 view === "models"
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -104,7 +104,7 @@ export function DashboardHeader({
               type="button"
               role="tab"
               aria-selected={view === "daily"}
-              className={`border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
+              className={`shrink-0 border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
                 view === "daily"
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -117,7 +117,7 @@ export function DashboardHeader({
               type="button"
               role="tab"
               aria-selected={view === "projects"}
-              className={`border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
+              className={`shrink-0 border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
                 view === "projects"
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -130,7 +130,7 @@ export function DashboardHeader({
               type="button"
               role="tab"
               aria-selected={view === "monthly"}
-              className={`border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
+              className={`shrink-0 border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
                 view === "monthly"
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -143,7 +143,7 @@ export function DashboardHeader({
               type="button"
               role="tab"
               aria-selected={view === "sessions"}
-              className={`border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
+              className={`shrink-0 border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
                 view === "sessions"
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -156,7 +156,7 @@ export function DashboardHeader({
               type="button"
               role="tab"
               aria-selected={view === "settings"}
-              className={`border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
+              className={`shrink-0 border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
                 view === "settings"
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -170,7 +170,7 @@ export function DashboardHeader({
                 type="button"
                 role="tab"
                 aria-selected={view === "logs"}
-                className={`border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
+                className={`shrink-0 border-b-2 px-0 pb-2 pt-1 text-sm font-medium transition ${
                   view === "logs"
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground"
@@ -186,7 +186,7 @@ export function DashboardHeader({
               type="button"
               onClick={onUpgrade}
               disabled={isInstallingUpdate}
-              className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-md shadow-indigo-500/20 hover:from-indigo-400 hover:to-purple-500 hover:shadow-indigo-500/30 transition-all duration-200 animate-pulse hover:animate-none active:scale-95 cursor-pointer mb-2"
+              className="mb-2 inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-md shadow-indigo-500/20 transition-all duration-200 animate-pulse hover:from-indigo-400 hover:to-purple-500 hover:shadow-indigo-500/30 hover:animate-none active:scale-95 cursor-pointer"
               title={t("header.upgrade_title")}
             >
               <Sparkles className="h-3 w-3 animate-pulse" />
@@ -197,7 +197,7 @@ export function DashboardHeader({
 
         <div className="pb-2 shrink-0 flex items-center gap-3">
           {overview && (
-            <div className="hidden sm:flex flex-col items-end text-right leading-tight select-none">
+            <div className="hidden xl:flex flex-col items-end text-right leading-tight select-none">
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-foreground">
                 <span className="relative flex h-1.5 w-1.5 shrink-0">
                   <span className={`absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75 ${isSynced ? "" : "hidden"}`}></span>
@@ -212,9 +212,9 @@ export function DashboardHeader({
               </div>
             </div>
           )}
-          <Button variant="primary" size="sm" onClick={onRefresh} disabled={isBusy}>
+          <Button variant="primary" size="sm" onClick={onRefresh} disabled={isBusy} className="max-[520px]:w-8 max-[520px]:px-0">
             <RefreshCcw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
-            {t("hero.rescan", { defaultValue: "Rescan local logs" })}
+            <span className="max-[520px]:sr-only">{t("hero.rescan", { defaultValue: "Rescan local logs" })}</span>
           </Button>
         </div>
       </div>
