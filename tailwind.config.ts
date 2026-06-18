@@ -57,7 +57,7 @@ export default {
         display: "-0.04em",
       },
       maxWidth: {
-        layout: "1280px",
+        layout: "1760px",
       },
     },
   },
