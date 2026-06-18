@@ -361,7 +361,7 @@
     "lang_en": "English",
     "lang_zh": "简体中文",
     "menu_bar_title": "菜单栏设置",
-    "menu_bar_desc": "配置在 macOS 菜单栏标题和托盘下拉菜单中显示哪些数据项。",
+    "menu_bar_desc": "配置在托盘标题和下拉菜单中显示哪些数据项。",
     "menu_bar_show_title": "显示在菜单栏（托盘标题）",
     "menu_bar_show_menu": "显示在下拉菜单中",
     "menu_bar_opt_5h": "5 小时额度限制",

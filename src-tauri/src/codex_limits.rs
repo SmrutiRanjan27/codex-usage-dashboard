@@ -546,8 +546,8 @@ struct CodexRpcProcess {
 impl CodexRpcProcess {
     fn start(codex: PathBuf) -> Result<Self, String> {
         let path = effective_path_with_codex(&codex);
-        let mut child = Command::new("/usr/bin/env")
-            .arg(&codex)
+        let mut command = codex_command(&codex);
+        let mut child = command
             .args(codex_app_server_args())
             .env("PATH", path)
             .stdin(Stdio::piped())
@@ -738,6 +738,27 @@ impl Drop for CodexRpcProcess {
     }
 }
 
+fn codex_command(codex: &Path) -> Command {
+    #[cfg(target_os = "windows")]
+    {
+        if is_windows_shell_script(codex) {
+            let mut command = Command::new("cmd");
+            command.arg("/C").arg(codex);
+            return command;
+        }
+    }
+
+    Command::new(codex)
+}
+
+#[cfg(target_os = "windows")]
+fn is_windows_shell_script(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| matches!(extension.to_ascii_lowercase().as_str(), "bat" | "cmd"))
+        .unwrap_or(false)
+}
+
 fn codex_app_server_args() -> [&'static str; 7] {
     [
         "-c",
@@ -773,14 +794,42 @@ fn resolve_codex_binary() -> Option<PathBuf> {
         candidates.push(home.join(".local/bin/codex"));
         candidates.push(home.join(".bun/bin/codex"));
         candidates.push(home.join(".npm-global/bin/codex"));
+        #[cfg(target_os = "windows")]
+        {
+            if let Some(app_data) = dirs::data_dir() {
+                candidates.push(app_data.join("npm/codex.cmd"));
+                candidates.push(app_data.join("npm/codex.exe"));
+            }
+            candidates.push(home.join("AppData/Roaming/npm/codex.cmd"));
+            candidates.push(home.join("AppData/Roaming/npm/codex.exe"));
+        }
         candidates.extend(nvm_codex_candidates(&home));
     }
-    candidates.push(PathBuf::from("/opt/homebrew/bin/codex"));
-    candidates.push(PathBuf::from("/usr/local/bin/codex"));
+    #[cfg(not(target_os = "windows"))]
+    {
+        candidates.push(PathBuf::from("/opt/homebrew/bin/codex"));
+        candidates.push(PathBuf::from("/usr/local/bin/codex"));
+    }
 
     candidates.into_iter().find(|path| is_executable(&path))
 }
 
+#[cfg(target_os = "windows")]
+fn command_v_codex() -> Option<PathBuf> {
+    let output = Command::new("where")
+        .arg("codex")
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+
+    if !output.status.success() {
+        return None;
+    }
+
+    parse_command_v_output(&String::from_utf8(output.stdout).ok()?)
+}
+
+#[cfg(not(target_os = "windows"))]
 fn command_v_codex() -> Option<PathBuf> {
     let shell = env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
     let mut child = Command::new(shell)
@@ -810,8 +859,8 @@ fn parse_command_v_output(output: &str) -> Option<PathBuf> {
         .lines()
         .rev()
         .map(str::trim)
-        .filter(|line| line.starts_with('/'))
         .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
         .find(|path| is_executable(path))
 }
 
@@ -821,7 +870,7 @@ fn effective_path_with_codex(codex: &Path) -> String {
         parts.push(parent.to_string_lossy().to_string());
     }
     parts.extend(path_parts(&effective_path()));
-    dedupe_path(parts).join(":")
+    join_path_parts(dedupe_path(parts))
 }
 
 fn effective_path() -> String {
@@ -829,20 +878,44 @@ fn effective_path() -> String {
         .ok()
         .map(|path| path_parts(&path))
         .unwrap_or_default();
-    parts.extend([
-        "/opt/homebrew/bin".to_string(),
-        "/usr/local/bin".to_string(),
-        "/usr/bin".to_string(),
-        "/bin".to_string(),
-        "/usr/sbin".to_string(),
-        "/sbin".to_string(),
-    ]);
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(app_data) = dirs::data_dir() {
+            parts.push(app_data.join("npm").to_string_lossy().to_string());
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        parts.extend([
+            "/opt/homebrew/bin".to_string(),
+            "/usr/local/bin".to_string(),
+            "/usr/bin".to_string(),
+            "/bin".to_string(),
+            "/usr/sbin".to_string(),
+            "/sbin".to_string(),
+        ]);
+    }
 
-    dedupe_path(parts).join(":")
+    join_path_parts(dedupe_path(parts))
 }
 
 fn path_parts(path: &str) -> Vec<String> {
-    path.split(':').map(str::to_string).collect()
+    env::split_paths(path)
+        .map(|path| path.to_string_lossy().to_string())
+        .collect()
+}
+
+fn join_path_parts(parts: Vec<String>) -> String {
+    env::join_paths(parts.iter().map(PathBuf::from))
+        .map(|path| path.to_string_lossy().to_string())
+        .unwrap_or_else(|_| {
+            let separator = if cfg!(target_os = "windows") {
+                ";"
+            } else {
+                ":"
+            };
+            parts.join(separator)
+        })
 }
 
 fn dedupe_path(parts: Vec<String>) -> Vec<String> {
@@ -856,10 +929,38 @@ fn dedupe_path(parts: Vec<String>) -> Vec<String> {
 }
 
 fn find_in_path(binary: &str, path: &str) -> Option<PathBuf> {
-    path.split(':')
+    path_parts(path)
+        .into_iter()
         .filter(|part| !part.is_empty())
-        .map(|part| PathBuf::from(part).join(binary))
+        .flat_map(|part| binary_candidates_in_dir(Path::new(&part), binary))
         .find(|path| is_executable(path))
+}
+
+fn binary_candidates_in_dir(dir: &Path, binary: &str) -> Vec<PathBuf> {
+    let direct = dir.join(binary);
+
+    #[cfg(target_os = "windows")]
+    {
+        if Path::new(binary).extension().is_some() {
+            return vec![direct];
+        }
+
+        let pathext = env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".to_string());
+        let mut candidates = vec![direct];
+        candidates.extend(
+            pathext
+                .split(';')
+                .map(str::trim)
+                .filter(|extension| !extension.is_empty())
+                .map(|extension| dir.join(format!("{binary}{extension}"))),
+        );
+        candidates
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        vec![direct]
+    }
 }
 
 fn nvm_codex_candidates(home: &Path) -> Vec<PathBuf> {
@@ -873,7 +974,12 @@ fn nvm_codex_candidates(home: &Path) -> Vec<PathBuf> {
         .filter_map(|entry| {
             let path = entry.path();
             let version = path.file_name()?.to_string_lossy().to_string();
-            Some((node_version_key(&version), path.join("bin/codex")))
+            let bin_dir = if cfg!(target_os = "windows") {
+                path
+            } else {
+                path.join("bin")
+            };
+            Some((node_version_key(&version), bin_dir.join("codex")))
         })
         .collect::<Vec<_>>();
 
@@ -1166,11 +1272,46 @@ mod tests {
 
     #[test]
     fn effective_path_prepends_resolved_codex_directory() {
-        let path = effective_path_with_codex(Path::new(
-            "/Users/test/.nvm/versions/node/v24.11.0/bin/codex",
-        ));
+        let codex = Path::new("/Users/test/.nvm/versions/node/v24.11.0/bin/codex");
+        let path = effective_path_with_codex(codex);
+        let separator = if cfg!(target_os = "windows") {
+            ";"
+        } else {
+            ":"
+        };
+        let expected_prefix = format!("{}{}", codex.parent().unwrap().to_string_lossy(), separator);
 
-        assert!(path.starts_with("/Users/test/.nvm/versions/node/v24.11.0/bin:"));
+        assert!(path.starts_with(&expected_prefix));
+    }
+
+    #[test]
+    fn find_in_path_respects_platform_path_separator() {
+        let root = command_v_fixture("path");
+        let bin_dir = root.join("bin");
+        fs::create_dir_all(&bin_dir).unwrap();
+
+        let executable = if cfg!(target_os = "windows") {
+            bin_dir.join("codex.cmd")
+        } else {
+            bin_dir.join("codex")
+        };
+        fs::write(&executable, "#!/bin/sh\n").unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&executable, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+
+        let path = join_path_parts(vec![bin_dir.to_string_lossy().to_string()]);
+
+        let resolved = find_in_path("codex", &path).unwrap();
+        assert_eq!(
+            resolved.to_string_lossy().to_ascii_lowercase(),
+            executable.to_string_lossy().to_ascii_lowercase()
+        );
+
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -1178,14 +1319,21 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("codex-usage-nvm-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(root.join(".nvm/versions/node/v18.20.0/bin")).unwrap();
-        fs::create_dir_all(root.join(".nvm/versions/node/v24.11.0/bin")).unwrap();
+        let node_bin = |version: &str| {
+            if cfg!(target_os = "windows") {
+                root.join(format!(".nvm/versions/node/{version}"))
+            } else {
+                root.join(format!(".nvm/versions/node/{version}/bin"))
+            }
+        };
+        fs::create_dir_all(node_bin("v18.20.0")).unwrap();
+        fs::create_dir_all(node_bin("v24.11.0")).unwrap();
 
         let candidates = nvm_codex_candidates(&root);
 
         assert_eq!(
             candidates.first(),
-            Some(&root.join(".nvm/versions/node/v24.11.0/bin/codex"))
+            Some(&node_bin("v24.11.0").join("codex"))
         );
 
         fs::remove_dir_all(root).unwrap();

@@ -15,13 +15,13 @@ use std::sync::{
     Arc,
 };
 use std::time::{Duration, Instant};
+use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
-use tauri::tray::{TrayIconBuilder, TrayIconEvent, MouseButton};
 use tauri_plugin_updater::UpdaterExt;
 use types::{
     CodexLimitsResponse, ExportResponse, MonthlyUsageResponse, OverviewResponse, ScanResponse,
-    UpdateCheckResponse, UpdateDownloadProgress, UpdateInstallResponse, SessionDetailRow,
-    SessionReplayDetail, UsageRefreshResponse,
+    SessionDetailRow, SessionReplayDetail, UpdateCheckResponse, UpdateDownloadProgress,
+    UpdateInstallResponse, UsageRefreshResponse,
 };
 
 const BACKGROUND_RESCAN_INTERVAL: Duration = Duration::from_secs(5 * 60);
@@ -236,7 +236,10 @@ fn parse_version(v: &str) -> Option<(u32, u32, u32)> {
     if parts.len() >= 3 {
         let major = parts[0].parse::<u32>().ok()?;
         let minor = parts[1].parse::<u32>().ok()?;
-        let patch_clean: String = parts[2].chars().take_while(|c| c.is_ascii_digit()).collect();
+        let patch_clean: String = parts[2]
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
         let patch = patch_clean.parse::<u32>().ok()?;
         Some((major, minor, patch))
     } else {
@@ -271,7 +274,7 @@ async fn check_for_updates(
             current_version,
             etag
         );
-        
+
         let client = reqwest::blocking::Client::builder()
             .timeout(std::time::Duration::from_secs(8))
             .build()
@@ -280,7 +283,7 @@ async fn check_for_updates(
                 log::error!("{}", err_msg);
                 err_msg
             })?;
-            
+
         // Struct to parse version from tauri.conf.json
         #[derive(serde::Deserialize)]
         struct TauriConfDto {
@@ -330,7 +333,7 @@ async fn check_for_updates(
         // If CDN or Raw GitHub successfully returned version info
         if let Some(version) = latest_version_from_static {
             let has_update = is_newer(&current_version, &version);
-            
+
             if !has_update {
                 log::info!("CDN/Raw check: Version {} is not newer than current {}. No update needed.", version, current_version);
                 return Ok(UpdateCheckResponse {
@@ -345,14 +348,14 @@ async fn check_for_updates(
                     not_modified: Some(false),
                 });
             }
-            
+
             // If there IS a new version, try to get release details from GitHub API
             log::info!("CDN/Raw check: New version {} detected! Querying GitHub API for release notes.", version);
             let mut api_request = client
                 .get("https://api.github.com/repos/itvincent-git/codex-usage-desktop/releases/latest")
                 .header("User-Agent", "codex-usage-desktop")
                 .header("Accept", "application/json");
-                
+
             if let Some(ref e) = etag {
                 api_request = api_request.header("If-None-Match", e);
             }
@@ -374,12 +377,12 @@ async fn check_for_updates(
                             not_modified: Some(true),
                         });
                     }
-                    
+
                     if status.is_success() {
                         let response_etag = response.headers().get("etag")
                             .and_then(|v| v.to_str().ok())
                             .map(|s| s.to_string());
-                        
+
                         #[derive(serde::Deserialize)]
                         struct GithubReleaseDto {
                             tag_name: String,
@@ -387,7 +390,7 @@ async fn check_for_updates(
                             html_url: String,
                             body: Option<String>,
                         }
-                        
+
                         if let Ok(release) = response.json::<GithubReleaseDto>() {
                             log::info!("Successfully retrieved release notes from GitHub API for v{}.", version);
                             return Ok(UpdateCheckResponse {
@@ -414,7 +417,7 @@ async fn check_for_updates(
             // Try to retrieve release notes from CDN changelog.json as a fallback
             let mut notes = "GitHub API rate limit exceeded or network timeout. Please check the release page to view update logs and download the latest version.\n\nGitHub API 访问受限或超时，请直接前往发布页面查看更新日志并下载最新版本。".to_string();
             let cdn_changelog_url = "https://cdn.jsdelivr.net/gh/itvincent-git/codex-usage-desktop@main/changelog.json";
-            
+
             match client
                 .get(cdn_changelog_url)
                 .header("User-Agent", "codex-usage-desktop")
@@ -456,7 +459,7 @@ async fn check_for_updates(
             .get("https://api.github.com/repos/itvincent-git/codex-usage-desktop/releases/latest")
             .header("User-Agent", "codex-usage-desktop")
             .header("Accept", "application/json");
-            
+
         if let Some(ref e) = etag {
             api_request = api_request.header("If-None-Match", e);
         }
@@ -468,7 +471,7 @@ async fn check_for_updates(
         })?;
 
         let status = response.status();
-        
+
         if status == reqwest::StatusCode::NOT_MODIFIED {
             log::info!("Update check: 304 Not Modified. ETag matched.");
             return Ok(UpdateCheckResponse {
@@ -483,18 +486,18 @@ async fn check_for_updates(
                 not_modified: Some(true),
             });
         }
-            
+
         if !status.is_success() {
             let body = response.text().unwrap_or_else(|_| "Unavailable".to_string());
             let err_msg = format!("GitHub API returned error status: {status}. Response: {body}");
             log::error!("{}", err_msg);
             return Err(err_msg);
         }
-        
+
         let response_etag = response.headers().get("etag")
             .and_then(|v| v.to_str().ok())
             .map(|s| s.to_string());
-        
+
         #[derive(serde::Deserialize)]
         struct GithubReleaseDto {
             tag_name: String,
@@ -502,7 +505,7 @@ async fn check_for_updates(
             html_url: String,
             body: Option<String>,
         }
-        
+
         let release: GithubReleaseDto = response
             .json()
             .map_err(|e| {
@@ -510,9 +513,9 @@ async fn check_for_updates(
                 log::error!("{}", err_msg);
                 err_msg
             })?;
-            
+
         let has_update = is_newer(&current_version, &release.tag_name);
-        
+
         log::info!(
             "Update check completed via primary GitHub API. Latest version: {} (Tag: {}), has_update: {}, ETag: {:?}",
             release.tag_name.trim_start_matches("app-v").trim_start_matches('v'),
@@ -520,7 +523,7 @@ async fn check_for_updates(
             has_update,
             response_etag
         );
-        
+
         Ok(UpdateCheckResponse {
             has_update,
             current_version,
@@ -606,7 +609,7 @@ async fn open_url(url: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         std::process::Command::new("cmd")
-            .args(["/C", "start", &url])
+            .args(["/C", "start", "", &url])
             .spawn()
             .map_err(|e| e.to_string())?;
     }
@@ -639,9 +642,9 @@ struct TrayMenuUpdate {
 fn update_tray(app: tauri::AppHandle, payload: TrayMenuUpdate) -> Result<(), String> {
     if let Some(tray) = app.tray_by_id("main") {
         let _ = tray.set_title(Some(payload.title));
-        
+
         let mut menu_builder = tauri::menu::MenuBuilder::new(&app);
-        
+
         for item in payload.items {
             if item.id == "separator" {
                 menu_builder = menu_builder.separator();
@@ -653,15 +656,27 @@ fn update_tray(app: tauri::AppHandle, payload: TrayMenuUpdate) -> Result<(), Str
                 menu_builder = menu_builder.item(&menu_item);
             }
         }
-        
-        let show_main_label = payload.show_main_text.unwrap_or_else(|| "显示主窗口 / Show Main Window".to_string());
-        let quit_label = payload.quit_text.unwrap_or_else(|| "退出 / Quit".to_string());
+
+        let show_main_label = payload
+            .show_main_text
+            .unwrap_or_else(|| "显示主窗口 / Show Main Window".to_string());
+        let quit_label = payload
+            .quit_text
+            .unwrap_or_else(|| "退出 / Quit".to_string());
 
         menu_builder = menu_builder
             .separator()
-            .item(&tauri::menu::MenuItemBuilder::with_id("show_main", &show_main_label).build(&app).map_err(|e| e.to_string())?)
-            .item(&tauri::menu::MenuItemBuilder::with_id("quit", &quit_label).build(&app).map_err(|e| e.to_string())?);
-            
+            .item(
+                &tauri::menu::MenuItemBuilder::with_id("show_main", &show_main_label)
+                    .build(&app)
+                    .map_err(|e| e.to_string())?,
+            )
+            .item(
+                &tauri::menu::MenuItemBuilder::with_id("quit", &quit_label)
+                    .build(&app)
+                    .map_err(|e| e.to_string())?,
+            );
+
         let menu = menu_builder.build().map_err(|e| e.to_string())?;
         let _ = tray.set_menu(Some(menu));
     }
@@ -683,7 +698,9 @@ pub fn run() {
             tauri_plugin_log::Builder::new()
                 .targets([
                     tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
-                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir { file_name: None }),
+                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir {
+                        file_name: None,
+                    }),
                     tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview),
                 ])
                 .level(log::LevelFilter::Info)
@@ -711,31 +728,31 @@ pub fn run() {
 
             // Set up system tray icon
             let tray_icon_bytes = include_bytes!("../icons/tray_iconTemplate@2x.png");
-            let tray_icon_image = tauri::image::Image::from_bytes(tray_icon_bytes).map_err(|e| e.to_string())?;
+            let tray_icon_image =
+                tauri::image::Image::from_bytes(tray_icon_bytes).map_err(|e| e.to_string())?;
 
             let _tray = TrayIconBuilder::with_id("main")
                 .icon(tray_icon_image)
                 .icon_as_template(true)
                 .tooltip("Codex Usage")
-                .on_menu_event(|app, event| {
-                    match event.id.as_ref() {
-                        "show_main" => {
-                            if let Some(window) = app.get_webview_window("main") {
-                                let _ = window.show();
-                                let _ = window.set_focus();
-                            }
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show_main" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
                         }
-                        "quit" => {
-                            app.exit(0);
-                        }
-                        _ => {}
                     }
+                    "quit" => {
+                        app.exit(0);
+                    }
+                    _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click {
                         button: MouseButton::Left,
                         ..
-                    } = event {
+                    } = event
+                    {
                         let app = tray.app_handle();
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.show();

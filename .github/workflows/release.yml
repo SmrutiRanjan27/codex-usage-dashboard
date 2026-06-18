@@ -20,19 +20,32 @@ env:
 jobs:
   release:
     name: Build ${{ matrix.label }}
-    runs-on: macos-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - label: macOS Intel
+            os: macos-latest
             target: x86_64-apple-darwin
             args: --target x86_64-apple-darwin
             stableAsset: codex-usage-desktop-macos-x64.dmg
+            bundleDir: dmg
+            bundleGlob: "*.dmg"
           - label: macOS Apple Silicon
+            os: macos-latest
             target: aarch64-apple-darwin
             args: --target aarch64-apple-darwin
             stableAsset: codex-usage-desktop-macos-arm64.dmg
+            bundleDir: dmg
+            bundleGlob: "*.dmg"
+          - label: Windows x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            args: --target x86_64-pc-windows-msvc
+            stableAsset: codex-usage-desktop-windows-x64-setup.exe
+            bundleDir: nsis
+            bundleGlob: "*.exe"
 
     steps:
       - name: Checkout
@@ -144,15 +157,15 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
 
-      - name: Prepare stable DMG asset
+      - name: Prepare stable installer asset
         shell: bash
         run: |
           set -euo pipefail
 
           search_dirs=()
           for dir in \
-            "src-tauri/target/${{ matrix.target }}/release/bundle/dmg" \
-            "src-tauri/target/release/bundle/dmg"
+            "src-tauri/target/${{ matrix.target }}/release/bundle/${{ matrix.bundleDir }}" \
+            "src-tauri/target/release/bundle/${{ matrix.bundleDir }}"
           do
             if [[ -d "${dir}" ]]; then
               search_dirs+=("${dir}")
@@ -160,20 +173,20 @@ jobs:
           done
 
           if [[ "${#search_dirs[@]}" -eq 0 ]]; then
-            echo "No Tauri DMG bundle directories were found."
+            echo "No Tauri ${{ matrix.bundleDir }} bundle directories were found."
             exit 1
           fi
 
-          dmg="$(find "${search_dirs[@]}" -maxdepth 1 -type f -name '*.dmg' | head -n 1)"
-          if [[ -z "${dmg}" ]]; then
-            echo "No DMG bundle was found."
+          bundle="$(find "${search_dirs[@]}" -maxdepth 1 -type f -name '${{ matrix.bundleGlob }}' | head -n 1)"
+          if [[ -z "${bundle}" ]]; then
+            echo "No ${{ matrix.bundleGlob }} bundle was found."
             exit 1
           fi
 
           mkdir -p release-assets
-          cp "${dmg}" "release-assets/${{ matrix.stableAsset }}"
+          cp "${bundle}" "release-assets/${{ matrix.stableAsset }}"
 
-      - name: Upload stable DMG asset
+      - name: Upload stable installer asset
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.RELEASE_TAG }}

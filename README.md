@@ -3,13 +3,13 @@
 ![ScreenShot](docs/screen_shot.jpg)
 [![Release](https://img.shields.io/github/v/release/itvincent-git/codex-usage-desktop?label=release)](https://github.com/itvincent-git/codex-usage-desktop/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](https://github.com/itvincent-git/codex-usage-desktop/releases/latest)
+[![Platform: macOS%20%7C%20Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/itvincent-git/codex-usage-desktop/releases/latest)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri-24c8db.svg)](https://tauri.app/)
 [![Local first](https://img.shields.io/badge/local--first-privacy-green.svg)](#privacy)
 
 > See where your Codex tokens and dollars go — locally.
 
-A local-first macOS dashboard for OpenAI Codex CLI usage.
+A local-first desktop dashboard for OpenAI Codex CLI usage.
 No cloud account. No API key. No log upload. Reads your local ~/.codex logs.
 
 [Download the latest release](https://github.com/itvincent-git/codex-usage-desktop/releases/latest) · [中文 README](README_zh.md)
@@ -46,7 +46,7 @@ Unlike traditional analytics platforms that require cloud logins and API key upl
 
 ## Download And Install
 
-### Install Script
+### macOS Install Script
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/itvincent-git/codex-usage-desktop/main/scripts/install.sh | sh
@@ -56,14 +56,13 @@ The script downloads the latest macOS DMG for your architecture and installs `Co
 
 ### Manual Download
 
-You can also download the latest macOS build from [GitHub Releases](https://github.com/itvincent-git/codex-usage-desktop/releases/latest).
+You can also download the latest desktop build from [GitHub Releases](https://github.com/itvincent-git/codex-usage-desktop/releases/latest).
 
 Current release builds:
 
 - macOS Apple Silicon
 - macOS Intel
-
-Windows and Linux builds are planned, but the current release workflow only publishes macOS desktop packages.
+- Windows x64
 
 ## Privacy & Security
 
@@ -77,18 +76,19 @@ Windows and Linux builds are planned, but the current release workflow only publ
 
 ## Advanced Options
 
-- `CODEX_HOME`: Codex home directory, default `~/.codex`
+- `CODEX_HOME`: Codex home directory, default `~/.codex` under your user profile
+- `CODEX_CLI_PATH`: explicit path to the Codex CLI executable or npm shim, useful when the app cannot find `codex` on `PATH`
 - `CODEX_USAGE_TIMEZONE`: timezone for day bucketing, default system timezone with UTC fallback
 
 ## Current Limits
 
 - The app shows daily and monthly aggregate usage, not session-level detail.
 - Unknown models default to zero cost.
-- Release packages are currently macOS-only.
+- Linux release packages are not published yet.
 
 ## Roadmap
 
-- Windows and Linux release packages.
+- Linux release packages.
 - More detailed usage drilldowns.
 - More export and reporting options.
 

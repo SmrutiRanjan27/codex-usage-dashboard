@@ -2,11 +2,11 @@
 
 [![Release](https://img.shields.io/github/v/release/itvincent-git/codex-usage-desktop?label=release)](https://github.com/itvincent-git/codex-usage-desktop/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](https://github.com/itvincent-git/codex-usage-desktop/releases/latest)
+[![Platform: macOS%20%7C%20Windows](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/itvincent-git/codex-usage-desktop/releases/latest)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri-24c8db.svg)](https://tauri.app/)
 [![Local first](https://img.shields.io/badge/local--first-privacy-green.svg)](#隐私和数据)
 
-一个本地优先的 macOS Codex CLI 用量统计桌面看板，用来从本机 `~/.codex` 日志查看 token 使用量、成本预估、模型用量和项目用量。
+一个本地优先的 Codex CLI 用量统计桌面看板，用来从本机 `~/.codex` 日志查看 token 使用量、成本预估、模型用量和项目用量。
 
 [下载最新版本](https://github.com/itvincent-git/codex-usage-desktop/releases/latest) · [English README](README.md)
 
@@ -44,7 +44,7 @@ Codex 的使用量增长极快，但监控它不应以牺牲你的隐私或凭�
 
 ## 下载和安装
 
-### 一键安装脚本
+### macOS 一键安装脚本
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/itvincent-git/codex-usage-desktop/main/scripts/install.sh | sh
@@ -54,14 +54,13 @@ curl -fsSL https://raw.githubusercontent.com/itvincent-git/codex-usage-desktop/m
 
 ### 手动下载
 
-也可以从 [GitHub Releases](https://github.com/itvincent-git/codex-usage-desktop/releases/latest) 下载最新 macOS 版本。
+也可以从 [GitHub Releases](https://github.com/itvincent-git/codex-usage-desktop/releases/latest) 下载最新桌面版本。
 
 当前 release 构建：
 
 - macOS Apple Silicon
 - macOS Intel
-
-Windows 和 Linux 构建在计划中；当前 release workflow 只发布 macOS 桌面安装包。
+- Windows x64
 
 ## 隐私与安全
 
@@ -75,18 +74,19 @@ Windows 和 Linux 构建在计划中；当前 release workflow 只发布 macOS �
 
 ## 高级选项
 
-- `CODEX_HOME`: Codex home 目录，默认 `~/.codex`
+- `CODEX_HOME`: Codex home 目录，默认用户目录下的 `~/.codex`
+- `CODEX_CLI_PATH`: Codex CLI 可执行文件或 npm shim 的显式路径；当应用无法在 `PATH` 中找到 `codex` 时可使用
 - `CODEX_USAGE_TIMEZONE`: 日期分桶使用的时区，默认系统时区，失败时回退 UTC
 
 ## 当前边界
 
 - 当前展示的是按天和按月聚合后的 usage，不是会话级明细。
 - 未知模型按零成本处理。
-- 当前 release 安装包只支持 macOS。
+- 暂未发布 Linux 安装包。
 
 ## 路线图
 
-- Windows 和 Linux 安装包。
+- Linux 安装包。
 - 更细粒度的用量明细。
 - 更多导出和报告能力。
 
